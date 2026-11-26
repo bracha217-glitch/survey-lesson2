@@ -98,11 +98,8 @@ const Q=[
  {id:"name",type:"text",q:"קודם כול, איך קוראים לך?",ph:"השם שלך",req:true},
  {id:"overall",type:"five",q:n=>`${n}, איך היה לך השיעור?`,lo:"לא בשבילי",hi:"וואו"},
  {id:"best",type:"many",q:"מה הכי פתח לך את הראש?",hint:"אפשר לסמן כמה",o:["הראיון לבריף והמחקר לפני שמעצבים","הדוגמאות","אדובי ועימוד ספרים","קודקס ועבודה יחד עם GPT","ממחקר לסוכנת","ערכת הסקילים","אחר"]},
- {id:"bestOther",type:"text",show:a=>(a.best||[]).includes("אחר"),q:"מה עוד פתח לך את הראש?",ph:"במילה או שתיים",opt:true},
  {id:"tried",type:"many",q:"מה כבר ניסית מאז השיעור?",hint:"אפשר לסמן כמה",o:["קלוד ראיין אותי ובנה בריף","עשיתי את תרגיל הסטטוס","התקנתי את קודקס","עבדתי עם אדובי דרך קלוד","בניתי סוכנת","התקנתי סקיל מהערכה","אחר","עוד לא הספקתי"]},
- {id:"triedOther",type:"text",show:a=>(a.tried||[]).includes("אחר"),q:"מה עוד ניסית?",ph:"במילה או שתיים",opt:true},
  {id:"stuck",type:"many",q:"איפה נתקעת?",hint:"אפשר לסמן כמה",o:["בהתקנה של קודקס או בחיבור ל-GPT","בחיבור לאדובי","בהתקנה של הסקילים","בבנייה של סוכנת","הוא לא עיצב כמו שרציתי","אחר","לא נתקעתי"]},
- {id:"stuckOther",type:"text",show:a=>(a.stuck||[]).includes("אחר"),q:"איפה עוד נתקעת?",ph:"במילה או שתיים",opt:true},
  {id:"daily",type:"five",q:"כמה קלוד כבר נכנס לעבודה היום-יומית שלך בעיצובים?",lo:"עוד לא",hi:"כל יום"},
  {id:"pace",type:"one",q:"איך היה הקצב של השיעור?",o:["מהיר מדי, לא הספקתי","בדיוק בשבילי","קצת איטי לי"]},
  {id:"next",type:"long",q:"בשיעור הבא: סרטונים ואתרים. יש משהו שחשוב לך שנגיע אליו?",ph:"משפט אחד מספיק",opt:true},
@@ -163,12 +160,16 @@ function render(dir){
       const on=()=>multi?cur.includes(t):cur===t;
       if(on()) b.classList.add("on");
       b.onclick=()=>{
-        if(multi){ cur=on()?cur.filter(x=>x!==t):[...cur,t]; A[q.id]=cur; b.classList.toggle("on"); save(); go.disabled=!cur.length }
+        if(multi){ cur=on()?cur.filter(x=>x!==t):[...cur,t]; A[q.id]=cur; b.classList.toggle("on"); save(); go.disabled=!cur.length; if(t==="אחר"){ oth.hidden=!cur.includes("אחר"); if(!oth.hidden) oth.focus() } }
         else{ A[q.id]=t; save(); box.querySelectorAll(".opt").forEach(x=>x.classList.remove("on")); b.classList.add("on"); setTimeout(next,260) }
       };
       box.append(b);
     });
     s.append(box);
+    const oth=el("input"); oth.type="text"; oth.id="f-"+q.id+"Other"; oth.placeholder="מה? אפשר להקליד כאן"; oth.value=A[q.id+"Other"]||"";
+    oth.hidden=!(multi&&cur.includes&&cur.includes("אחר")); oth.oninput=()=>{A[q.id+"Other"]=oth.value;save()};
+    oth.onkeydown=e=>{if(e.key==="Enter"&&!go.disabled){e.preventDefault();next()}};
+    if(multi&&q.o.includes("אחר")) s.append(oth);
     const go=el("button","go","הבא ←");
     const r=el("div","row"); if(multi){ go.disabled=!cur.length; go.onclick=next; r.append(go,enterHint()) } if(hist.length) r.prepend(prevBtn()); if(r.children.length) s.append(r);
     keyHandler=e=>{ const d=parseInt(e.key,10); if(d>=1&&d<=q.o.length){ box.children[d-1].click() } else if(e.key==="Enter"&&multi&&!go.disabled){ next() } };
@@ -205,7 +206,7 @@ function summary(){
   const L=[];
   L.push("סקר אחרי שיעור 2 – "+(A.name||""));
   visible().forEach(q=>{ if(q.type==="intro"||q.type==="done"||q.id==="name")return;
-    let v=A[q.id]; if(Array.isArray(v))v=v.join(", "); if(v===undefined||v==="")return;
+    let v=A[q.id]; if(Array.isArray(v))v=v.map(x=>x==="אחר"&&A[q.id+"Other"]?"אחר: "+A[q.id+"Other"]:x).join(", "); if(v===undefined||v==="")return;
     L.push("• "+(LBL[q.id]||qText(q))+": "+v); });
   return L.join("\n");
 }
