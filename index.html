@@ -97,9 +97,12 @@ const Q=[
  {id:"intro",type:"intro"},
  {id:"name",type:"text",q:"קודם כול, איך קוראים לך?",ph:"השם שלך",req:true},
  {id:"overall",type:"five",q:n=>`${n}, איך היה לך השיעור?`,lo:"לא בשבילי",hi:"וואו"},
- {id:"best",type:"many",q:"מה הכי פתח לך את הראש?",hint:"אפשר לסמן כמה",o:["הראיון לבריף והמחקר לפני שמעצבים","הדוגמאות","אדובי ועימוד ספרים","קודקס ועבודה יחד עם GPT","ממחקר לסוכנת","ערכת הסקילים"]},
- {id:"tried",type:"many",q:"מה כבר ניסית מאז השיעור?",hint:"אפשר לסמן כמה",o:["קלוד ראיין אותי ובנה בריף","עשיתי את תרגיל הסטטוס","התקנתי את קודקס","עבדתי עם אדובי דרך קלוד","בניתי סוכנת","התקנתי סקיל מהערכה","עוד לא הספקתי"]},
- {id:"stuck",type:"many",q:"איפה נתקעת?",hint:"אפשר לסמן כמה",o:["בהתקנה של קודקס או בחיבור ל-GPT","בחיבור לאדובי","בהתקנה של הסקילים","בבנייה של סוכנת","הוא לא עיצב כמו שרציתי","לא נתקעתי"]},
+ {id:"best",type:"many",q:"מה הכי פתח לך את הראש?",hint:"אפשר לסמן כמה",o:["הראיון לבריף והמחקר לפני שמעצבים","הדוגמאות","אדובי ועימוד ספרים","קודקס ועבודה יחד עם GPT","ממחקר לסוכנת","ערכת הסקילים","אחר"]},
+ {id:"bestOther",type:"text",show:a=>(a.best||[]).includes("אחר"),q:"מה עוד פתח לך את הראש?",ph:"במילה או שתיים",opt:true},
+ {id:"tried",type:"many",q:"מה כבר ניסית מאז השיעור?",hint:"אפשר לסמן כמה",o:["קלוד ראיין אותי ובנה בריף","עשיתי את תרגיל הסטטוס","התקנתי את קודקס","עבדתי עם אדובי דרך קלוד","בניתי סוכנת","התקנתי סקיל מהערכה","אחר","עוד לא הספקתי"]},
+ {id:"triedOther",type:"text",show:a=>(a.tried||[]).includes("אחר"),q:"מה עוד ניסית?",ph:"במילה או שתיים",opt:true},
+ {id:"stuck",type:"many",q:"איפה נתקעת?",hint:"אפשר לסמן כמה",o:["בהתקנה של קודקס או בחיבור ל-GPT","בחיבור לאדובי","בהתקנה של הסקילים","בבנייה של סוכנת","הוא לא עיצב כמו שרציתי","אחר","לא נתקעתי"]},
+ {id:"stuckOther",type:"text",show:a=>(a.stuck||[]).includes("אחר"),q:"איפה עוד נתקעת?",ph:"במילה או שתיים",opt:true},
  {id:"daily",type:"five",q:"כמה קלוד כבר נכנס לעבודה היום-יומית שלך בעיצובים?",lo:"עוד לא",hi:"כל יום"},
  {id:"pace",type:"one",q:"איך היה הקצב של השיעור?",o:["מהיר מדי, לא הספקתי","בדיוק בשבילי","קצת איטי לי"]},
  {id:"next",type:"long",q:"בשיעור הבא: סרטונים ואתרים. יש משהו שחשוב לך שנגיע אליו?",ph:"משפט אחד מספיק",opt:true},
@@ -197,7 +200,7 @@ function logo(extra){const d=document.createElement("div");d.innerHTML='<svg cla
 function waveSvg(){const ns="http://www.w3.org/2000/svg";const s=document.createElementNS(ns,"svg");s.setAttribute("viewBox","0 0 64 12");s.setAttribute("class","wave");s.setAttribute("aria-hidden","true");
   const p=document.createElementNS(ns,"path");p.setAttribute("d","M2 6 Q 9 0 16 6 T 30 6 T 44 6 T 58 6");p.setAttribute("fill","none");p.setAttribute("stroke","var(--coral)");p.setAttribute("stroke-width","3");p.setAttribute("stroke-linecap","round");s.append(p);return s}
 
-const LBL={overall:"איך היה (1-5)",best:"מה פתח את הראש",tried:"מה כבר ניסתה",stuck:"איפה נתקעה",daily:"שימוש יום-יומי (1-5)",pace:"קצב",next:"לשיעור הבא",note:"עוד משהו"};
+const LBL={overall:"איך היה (1-5)",best:"מה פתח את הראש",bestOther:"אחר",tried:"מה כבר ניסתה",triedOther:"אחר",stuck:"איפה נתקעה",stuckOther:"אחר",daily:"שימוש יום-יומי (1-5)",pace:"קצב",next:"לשיעור הבא",note:"עוד משהו"};
 function summary(){
   const L=[];
   L.push("סקר אחרי שיעור 2 – "+(A.name||""));
@@ -227,7 +230,7 @@ async function renderDone(s){
     try{
       if(!ENDPOINT.startsWith("https://")) throw new Error("no endpoint");
       await fetch(ENDPOINT,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=utf-8"},
-        body:JSON.stringify({lesson:"2",name:A.name||"",overall:A.overall||"",best:(A.best||[]).join(", "),tried:(A.tried||[]).join(", "),stuck:(A.stuck||[]).join(", "),daily:A.daily||"",pace:A.pace||"",next:A.next||"",note:A.note||"",summary:summary()})});
+        body:JSON.stringify({lesson:"2",name:A.name||"",overall:A.overall||"",best:(A.best||[]).map(x=>x==="אחר"&&A.bestOther?"אחר: "+A.bestOther:x).join(", "),tried:(A.tried||[]).map(x=>x==="אחר"&&A.triedOther?"אחר: "+A.triedOther:x).join(", "),stuck:(A.stuck||[]).map(x=>x==="אחר"&&A.stuckOther?"אחר: "+A.stuckOther:x).join(", "),daily:A.daily||"",pace:A.pace||"",next:A.next||"",note:A.note||"",summary:summary()})});
       try{localStorage.setItem(SENT_KEY,"1")}catch(e){}
       msg.textContent="התשובות שלך הגיעו לשירה. תודה, נתראה בשיעור הבא!";
     }catch(e){fallback()}
