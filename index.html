@@ -94,8 +94,8 @@ const Q=[
  {id:"intro",type:"intro"},
  {id:"name",type:"text",q:"קודם כול, איך קוראים לך?",ph:"השם שלך",req:true},
  {id:"overall",type:"five",q:n=>`${n}, איך היה לך השיעור?`,lo:"לא בשבילי",hi:"וואו"},
- {id:"best",type:"many",q:"מה הכי פתח לך את הראש?",hint:"אפשר לסמן כמה",o:["קובץ הטעם","הראיון לבריף והמחקר לפני שמעצבים","הדוגמאות: הקייטנה, השטיבל, טעימה והמשחק","אדובי ועימוד ספרים","קודקס ועבודה יחד עם GPT","ממחקר לסוכנת","ערכת הסקילים"]},
- {id:"tried",type:"many",q:"מה כבר ניסית מאז השיעור?",hint:"אפשר לסמן כמה",o:["כתבתי קובץ טעם","קלוד ראיין אותי ובנה בריף","עשיתי את תרגיל הסטטוס","התקנתי את קודקס","עבדתי עם אדובי דרך קלוד","בניתי סוכנת","התקנתי סקיל מהערכה","עוד לא הספקתי"]},
+ {id:"best",type:"many",q:"מה הכי פתח לך את הראש?",hint:"אפשר לסמן כמה",o:["הראיון לבריף והמחקר לפני שמעצבים","הדוגמאות: הקייטנה, השטיבל, טעימה והמשחק","אדובי ועימוד ספרים","קודקס ועבודה יחד עם GPT","ממחקר לסוכנת","ערכת הסקילים"]},
+ {id:"tried",type:"many",q:"מה כבר ניסית מאז השיעור?",hint:"אפשר לסמן כמה",o:["קלוד ראיין אותי ובנה בריף","עשיתי את תרגיל הסטטוס","התקנתי את קודקס","עבדתי עם אדובי דרך קלוד","בניתי סוכנת","התקנתי סקיל מהערכה","עוד לא הספקתי"]},
  {id:"stuck",type:"many",q:"איפה נתקעת?",hint:"אפשר לסמן כמה",o:["בהתקנה של קודקס או בחיבור ל-GPT","בחיבור לאדובי","בהתקנה של הסקילים","בבנייה של סוכנת","הוא לא עיצב כמו שרציתי","לא נתקעתי"]},
  {id:"daily",type:"five",q:"כמה קלוד כבר נכנס לעבודה היום-יומית שלך בעיצובים?",lo:"עוד לא",hi:"כל יום"},
  {id:"pace",type:"one",q:"איך היה הקצב של השיעור?",o:["מהיר מדי, לא הספקתי","בדיוק בשבילי","קצת איטי לי"]},
@@ -117,7 +117,7 @@ function render(dir){
   const k=real.indexOf(q);
   bar.style.width=(q.type==="done"?100:Math.max(0,k)/real.length*100)+"%";
   count.textContent=k>=0?`${k+1} מתוך ${real.length}`:"";
-  backBtn.hidden=!(hist.length&&q.type!=="done");
+  backBtn.hidden=true;
   stage.innerHTML=""; const s=el("div","step"+(dir<0?" back":"")); stage.appendChild(s);
 
   if(q.type==="intro"){
@@ -144,7 +144,7 @@ function render(dir){
     s.append(inp,err);
     const r=el("div","row"); const b=el("button","go",q.opt&&!inp.value.trim()?"דלגי":"הבא ←");
     inp.addEventListener("input",()=>{ if(q.opt) b.textContent=inp.value.trim()?"הבא ←":"דלגי" });
-    b.onclick=tryNext; r.append(b);
+    b.onclick=tryNext; r.append(b); if(hist.length) r.append(prevBtn());
     const h=el("span","enter"); h.innerHTML=q.type==="text"?"או <b>Enter</b>":"<b>Ctrl+Enter</b> להמשך"; r.append(h);
     s.append(r); setTimeout(()=>inp.focus(),60); return;
   }
@@ -164,7 +164,7 @@ function render(dir){
     });
     s.append(box);
     const go=el("button","go","הבא ←");
-    if(multi){ go.disabled=!cur.length; go.onclick=next; const r=el("div","row"); r.append(go,enterHint()); s.append(r) }
+    const r=el("div","row"); if(multi){ go.disabled=!cur.length; go.onclick=next; r.append(go,enterHint()) } if(hist.length) r.append(prevBtn()); if(r.children.length) s.append(r);
     keyHandler=e=>{ const d=parseInt(e.key,10); if(d>=1&&d<=q.o.length){ box.children[d-1].click() } else if(e.key==="Enter"&&multi&&!go.disabled){ next() } };
     return;
   }
@@ -173,7 +173,7 @@ function render(dir){
     const vals=five?[1,2,3,4,5]:[0,1,2,3,4,5,6,7,8,9,10];
     vals.forEach(v=>{ const b=el("button",null,String(v)); b.type="button"; b.id=`s-${q.id}-${v}`; if(A[q.id]===v)b.classList.add("on");
       b.onclick=()=>{A[q.id]=v;save();box.querySelectorAll("button").forEach(x=>x.classList.remove("on"));b.classList.add("on");setTimeout(next,280)}; box.append(b) });
-    s.append(box); const ends=el("div","ends"); ends.append(el("span",null,q.lo),el("span",null,q.hi)); s.append(ends);
+    s.append(box); const ends=el("div","ends"); ends.append(el("span",null,q.lo),el("span",null,q.hi)); s.append(ends); if(hist.length){const r=el("div","row"); r.append(prevBtn()); s.append(r)}
     keyHandler=e=>{const d=parseInt(e.key,10); if(!isNaN(d)){const b=document.getElementById(`s-${q.id}-${d}`); if(b)b.click()}};
     return;
   }
@@ -188,6 +188,7 @@ document.addEventListener("keydown",e=>{
 let locked=false;
 function next(){ if(locked)return; locked=true; setTimeout(()=>locked=false,400); keyHandler=null; const vis=visible(); const p=vis.indexOf(Q[i]); const n=vis[p+1]; if(!n)return; hist.push(i); i=Q.indexOf(n); render(1); window.scrollTo(0,0) }
 backBtn.onclick=()=>{ if(!hist.length)return; keyHandler=null; i=hist.pop(); render(-1) };
+function prevBtn(){const b=el("button","go ghost");b.append(el("span",null,"→"),el("span",null,"הקודם"));b.type="button";b.onclick=()=>backBtn.onclick();return b}
 function enterHint(){const h=el("span","enter");h.innerHTML="או <b>Enter</b>";return h}
 function logo(extra){const d=document.createElement("div");d.innerHTML='<svg class="logo" role="img" aria-label="SHIRA" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 396 78"><path fill="currentColor" d="M6.723 61.802L6.723 51.664C14.070 57.018 28.535 59.637 38.981 59.637C52.986 59.637 61.596 56.562 61.596 50.183C61.596 43.121 55.512 42.095 35.996 39.248C20.040 36.856 7.641 34.122 7.641 21.478C7.641 9.973 20.040 1.999 38.292 1.999C46.902 1.999 59.874 4.619 66.532 8.037L66.532 18.061C61.137 14.415 49.083 10.771 38.637 10.771C25.665 10.771 18.203 14.415 18.203 20.681C18.203 27.287 24.746 28.426 39.785 30.591C59.645 33.438 71.813 36.286 71.813 49.386C71.813 61.574 57.693 68.409 38.637 68.409C27.157 68.409 13.840 65.561 6.723 61.802"/><path fill="currentColor" d="M217.509 67.270L207.062 67.270L207.062 3.139L217.509 3.139Z"/><path fill="currentColor" d="M276.284 32.755C285.468 32.755 291.323 28.882 291.323 21.934C291.323 14.644 285.583 11.226 276.284 11.226L244.944 11.226L244.944 32.755ZM244.944 67.270L234.498 67.270L234.498 3.139L278.121 3.139C292.815 3.139 301.425 10.201 301.425 21.820C301.425 31.730 294.422 38.336 283.746 39.932L302.343 67.270L290.634 67.270L272.725 40.729L244.944 40.729Z"/><path fill="currentColor" d="M365.019 41.982L348.718 11.227L364.782 41.982Z"/><path fill="currentColor" d="M377.991 67.270L388.552 67.270L354.917 3.139L342.863 3.139L309.113 67.270L319.445 67.270L327.228 52.616L332.566 41.982L332.531 41.982L348.718 11.226"/><path fill="currentColor" d="M91.360 29.793L91.360 27.815L91.360 3.138L80.913 3.138L80.913 67.269L91.360 67.269L91.360 41.561L91.360 38.450Z"/><path fill="currentColor" d="M182.132 3.139L182.132 27.815L182.132 29.794L182.132 38.451L182.132 41.562L182.132 67.270L192.464 67.270L192.464 3.139Z"/><path fill="currentColor" d="M161.166 51.814C149.501 51.815 139.714 46.380 128.017 39.887C126.364 38.969 124.660 38.023 122.891 37.059C104.333 26.946 90.593 44.235 90.017 44.975L82.246 39.001C88.837 30.401 106.794 17.124 127.582 28.452C129.373 29.428 131.100 30.387 132.775 31.317C151.687 41.818 162.105 47.598 184.757 33.862L189.840 42.244C178.484 49.130 169.361 51.814 161.166 51.814"/></svg>';const s=d.firstElementChild;if(extra)s.classList.add(extra);return s}
 function waveSvg(){const ns="http://www.w3.org/2000/svg";const s=document.createElementNS(ns,"svg");s.setAttribute("viewBox","0 0 64 12");s.setAttribute("class","wave");s.setAttribute("aria-hidden","true");
